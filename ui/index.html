@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alpha-Beta Pruning Visualizer — Tic-Tac-Toe AI</title>
+    <meta name="description" content="Interactive educational tool to learn how Alpha-Beta Pruning works through a Tic-Tac-Toe game with step-by-step visualization.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--                  TOP HEADER                     -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <header id="app-header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="logo-icon">✂️</div>
+                <div>
+                    <h1>Alpha-Beta Pruning</h1>
+                    <p class="subtitle">Interactive Tic-Tac-Toe AI Visualizer</p>
+                </div>
+            </div>
+            <div class="header-controls">
+                <div class="control-group">
+                    <label for="difficulty-select">Difficulty</label>
+                    <select id="difficulty-select">
+                        <option value="easy">Easy (Depth 2)</option>
+                        <option value="medium">Medium (Depth 4)</option>
+                        <option value="hard" selected>Hard (Depth 9)</option>
+                    </select>
+                </div>
+                <div class="control-group toggle-group">
+                    <label for="pruning-toggle">Alpha-Beta Pruning</label>
+                    <label class="switch">
+                        <input type="checkbox" id="pruning-toggle" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <button id="new-game-btn" class="btn btn-primary">
+                    <span class="btn-icon">🔄</span> New Game
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--                 MAIN CONTENT                    -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <main id="app-main">
+        <!-- LEFT: Game Board + Controls -->
+        <section id="game-section" class="panel">
+            <div class="panel-header">
+                <h2>🎮 Game Board</h2>
+                <div id="game-status" class="status-badge">Your turn (X)</div>
+            </div>
+
+            <div id="board-container">
+                <div id="game-board">
+                    <button class="cell" data-index="0"></button>
+                    <button class="cell" data-index="1"></button>
+                    <button class="cell" data-index="2"></button>
+                    <button class="cell" data-index="3"></button>
+                    <button class="cell" data-index="4"></button>
+                    <button class="cell" data-index="5"></button>
+                    <button class="cell" data-index="6"></button>
+                    <button class="cell" data-index="7"></button>
+                    <button class="cell" data-index="8"></button>
+                </div>
+            </div>
+
+            <!-- Performance Stats -->
+            <div id="stats-panel" class="sub-panel">
+                <h3>📊 Search Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-nodes">0</div>
+                        <div class="stat-label">Nodes Explored</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-pruned">0</div>
+                        <div class="stat-label">Nodes Pruned</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-score">—</div>
+                        <div class="stat-label">Best Score</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-move">—</div>
+                        <div class="stat-label">AI Move</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compare Button -->
+            <button id="compare-btn" class="btn btn-secondary full-width">
+                <span class="btn-icon">⚡</span> Compare Minimax vs Alpha-Beta
+            </button>
+        </section>
+
+        <!-- CENTER: Tree Visualization -->
+        <section id="tree-section" class="panel">
+            <div class="panel-header">
+                <h2>🌳 Search Tree Visualization</h2>
+                <div class="tree-controls">
+                    <button id="zoom-in-btn" class="btn btn-small">+</button>
+                    <button id="zoom-out-btn" class="btn btn-small">−</button>
+                    <button id="zoom-reset-btn" class="btn btn-small">⟳</button>
+                </div>
+            </div>
+            <div id="tree-container">
+                <canvas id="tree-canvas"></canvas>
+                <div id="tree-placeholder">
+                    <div class="placeholder-icon">🌳</div>
+                    <p>Search tree will appear here after the AI makes a move</p>
+                    <p class="placeholder-hint">Click a cell to play, then watch the AI think!</p>
+                </div>
+            </div>
+            <!-- Tree Legend -->
+            <div id="tree-legend">
+                <div class="legend-item">
+                    <span class="legend-dot explored"></span> Explored
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot pruned"></span> Pruned
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot best-path"></span> Best Path
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot maximizer"></span> Maximizer
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot minimizer"></span> Minimizer
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot terminal"></span> Terminal
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT: Logs + Explanation -->
+        <section id="info-section" class="panel">
+            <!-- Explanation Card -->
+            <div id="explanation-panel" class="sub-panel">
+                <h3>🤖 AI Explanation</h3>
+                <div id="explanation-content" class="explanation-text">
+                    <p>Make your move! The AI will explain its reasoning after each turn.</p>
+                </div>
+                <button id="explain-btn" class="btn btn-accent full-width" disabled>
+                    <span class="btn-icon">💡</span> Explain AI Decision
+                </button>
+            </div>
+
+            <!-- Algorithm Log -->
+            <div id="log-panel" class="sub-panel">
+                <div class="log-header">
+                    <h3>📝 Algorithm Step Log</h3>
+                    <button id="clear-log-btn" class="btn btn-small">Clear</button>
+                </div>
+                <div id="log-content" class="log-container">
+                    <div class="log-entry info">
+                        Welcome! You play as X, AI plays as O.
+                        <br>Click any cell to start.
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--              COMPARISON MODAL                   -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <div id="compare-modal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚡ Performance Comparison</h2>
+                <button id="close-modal-btn" class="btn btn-small">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="comparison-grid">
+                    <div class="compare-card minimax">
+                        <h3>Pure Minimax</h3>
+                        <div class="compare-stat">
+                            <span class="compare-value" id="cmp-minimax-nodes">—</span>
+                            <span class="compare-label">Nodes Explored</span>
+                        </div>
+                        <div class="compare-stat">
+                            <span class="compare-value" id="cmp-minimax-time">—</span>
+                            <span class="compare-label">Time (ms)</span>
+                        </div>
+                    </div>
+                    <div class="compare-vs">VS</div>
+                    <div class="compare-card alphabeta">
+                        <h3>Alpha-Beta</h3>
+                        <div class="compare-stat">
+                            <span class="compare-value" id="cmp-ab-nodes">—</span>
+                            <span class="compare-label">Nodes Explored</span>
+                        </div>
+                        <div class="compare-stat">
+                            <span class="compare-value" id="cmp-ab-time">—</span>
+                            <span class="compare-label">Time (ms)</span>
+                        </div>
+                        <div class="compare-stat">
+                            <span class="compare-value" id="cmp-ab-pruned">—</span>
+                            <span class="compare-label">Nodes Pruned</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="efficiency-bar-container">
+                    <h3>Efficiency Gain</h3>
+                    <div class="efficiency-bar">
+                        <div class="efficiency-fill" id="efficiency-fill">0%</div>
+                    </div>
+                    <p id="efficiency-message" class="efficiency-msg"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--              CONCEPT TUTORIAL                   -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <section id="concept-section">
+        <h2>📖 How Alpha-Beta Pruning Works</h2>
+        <div class="concept-grid">
+            <div class="concept-card">
+                <div class="concept-icon">🔍</div>
+                <h3>1. Minimax Foundation</h3>
+                <p>Two players take turns: the <strong>Maximizer</strong> (X) wants the highest score, 
+                   the <strong>Minimizer</strong> (O) wants the lowest. The algorithm explores ALL possible 
+                   games to find the optimal move.</p>
+            </div>
+            <div class="concept-card">
+                <div class="concept-icon">📊</div>
+                <h3>2. Alpha & Beta Values</h3>
+                <p><strong>Alpha (α)</strong> = best score the Maximizer can guarantee.<br>
+                   <strong>Beta (β)</strong> = best score the Minimizer can guarantee.<br>
+                   These act as a "window" of interesting scores.</p>
+            </div>
+            <div class="concept-card">
+                <div class="concept-icon">✂️</div>
+                <h3>3. The Pruning Rule</h3>
+                <p>If <strong>α ≥ β</strong>, we <em>prune</em> (skip) the remaining branches!<br>
+                   <strong>Why?</strong> The current branch can't possibly affect the final decision. 
+                   The rational opponent would never let us reach it.</p>
+            </div>
+            <div class="concept-card">
+                <div class="concept-icon">🏪</div>
+                <h3>4. Shopping Analogy</h3>
+                <p>Imagine comparing two stores. Store A has a shirt for $20. 
+                   Store B's first shirt costs $30. Since Store B can only get 
+                   <em>more</em> expensive, skip it! That's pruning.</p>
+            </div>
+            <div class="concept-card">
+                <div class="concept-icon">🚀</div>
+                <h3>5. Performance Impact</h3>
+                <p>Minimax explores ~550,000 nodes for an empty Tic-Tac-Toe board. 
+                   Alpha-Beta cuts this to ~30,000 — a <strong>95% reduction!</strong> 
+                   Both give the same optimal answer.</p>
+            </div>
+            <div class="concept-card">
+                <div class="concept-icon">🎯</div>
+                <h3>6. Try It Yourself!</h3>
+                <p>Play the game above. Toggle pruning ON/OFF to see the difference. 
+                   Click "Compare" to see exact numbers. Watch the tree visualization 
+                   to spot pruned branches in <span style="color:#ff4757">red</span>!</p>
+            </div>
+        </div>
+    </section>
+
+    <footer id="app-footer">
+        <p>Built for educational purposes • Alpha-Beta Pruning Visualizer • 
+           <a href="https://en.wikipedia.org/wiki/Alpha%E2%80%93beta_pruning" target="_blank" rel="noopener">Learn more on Wikipedia</a></p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
